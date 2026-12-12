@@ -1,0 +1,9 @@
+# Private key baked into your bookmarklet
+token.txt
+
+# Local data
+output/
+storage.json
+
+__pycache__/
+*.pyc
