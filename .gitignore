@@ -7,3 +7,7 @@ storage.json
 
 __pycache__/
 *.pyc
+
+stats.json
+rules.json
+*.tmp

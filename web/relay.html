@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Script server helper</title>
+<body style="font:14px system-ui,sans-serif;margin:16px;color:#333">
+<b>Script server helper</b>
+<p id="s">Connecting...</p>
+<script>
+// Used when a site can't call the server directly. Only the window that
+// opened this one may talk to it, and only with the right token.
+const T = __TOKEN_JSON__, opener = window.opener, s = document.getElementById('s');
+if (!opener) {
+  s.textContent = 'Not connected: either this was opened directly, or the site you clicked the '
+    + 'bookmark on blocks helper windows (its security settings). You can close this window.';
+}
+window.addEventListener('message', async (e) => {
+  const m = e.data;
+  if (e.source !== opener || !m || m.token !== T) return;
+  const reply = (d) => opener.postMessage({ gmReply: m.id, ...d }, e.origin);
+  try {
+    if (m.kind === 'bundle') {
+      const r = await fetch('/bundle?' + m.query, { headers: { 'X-Token': T } });
+      reply({ result: await r.text() });
+    } else {
+      const r = await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': T },
+                                      body: JSON.stringify({ op: m.op, args: m.args }) });
+      const j = await r.json();
+      reply(j.error ? { error: j.error } : { result: j.result });
+    }
+  } catch (err) { reply({ error: String(err.message || err) }); }
+});
+if (opener) {
+  opener.postMessage({ gmRelayReady: true }, '*');
+  s.textContent = 'Connected. Keep this small window open while functions run (you can minimise it).';
+}
+</script>

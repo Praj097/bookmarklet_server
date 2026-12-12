@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Functions - control panel</title>
+<style>
+  :root { --b: #d0d7de; --muted: #57606a; --blue: #0969da; --red: #cf222e; --green: #1a7f37; }
+  * { box-sizing: border-box; }
+  body { font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1f2328; background: #f6f8fa;
+         margin: 0; }
+  header { background: #1f2328; color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 18px;
+           flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  .bm { display: inline-block; padding: 7px 14px; background: var(--blue); color: #fff; border-radius: 6px;
+        text-decoration: none; font-weight: 600; cursor: grab; }
+  .hint { color: #c9d1d9; font-size: 13px; }
+  main { max-width: 1180px; margin: 20px auto; padding: 0 20px; display: grid; gap: 20px;
+         grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: #fff; border: 1px solid var(--b); border-radius: 10px; padding: 16px; }
+  section.wide { grid-column: 1 / -1; }
+  h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  h2 .sp { flex: 1; }
+  input[type=text], input[type=search], textarea, select {
+    width: 100%; padding: 7px 9px; border: 1px solid var(--b); border-radius: 6px; font: inherit; background: #fff; }
+  textarea { resize: vertical; }
+  textarea.code { font: 13px/1.5 Consolas, 'Cascadia Code', monospace; min-height: 300px; tab-size: 2;
+                  white-space: pre; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--blue);
+                                              box-shadow: 0 0 0 3px rgba(9,105,218,.15); }
+  label.f { display: block; font-weight: 600; margin: 12px 0 4px; }
+  label.f small { font-weight: 400; color: var(--muted); }
+  button { font: inherit; padding: 6px 12px; border: 1px solid var(--b); border-radius: 6px; background: #f6f8fa;
+           cursor: pointer; }
+  button:hover { background: #eef1f4; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  button.primary:hover { background: #0860c7; }
+  button.danger { color: var(--red); }
+  button.small { padding: 2px 8px; font-size: 12px; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
+  .msg { font-size: 13px; }
+  .msg.ok { color: var(--green); } .msg.err { color: var(--red); }
+  .fn { border: 1px solid var(--b); border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+  .fn.editing { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(9,105,218,.12); }
+  .fn .top { display: flex; gap: 8px; align-items: center; }
+  .fn .name { font-weight: 600; flex: 1; }
+  .fn .meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .badge { font-size: 11px; background: #eaeef2; color: var(--muted); border-radius: 10px; padding: 1px 8px; }
+  .muted { color: var(--muted); }
+  .rule { border: 1px solid var(--b); border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+  .rule .top { display: flex; gap: 8px; align-items: center; }
+  .order { margin: 8px 0 0; padding-left: 22px; }
+  .order li { padding: 3px 0; }
+  .order li span { display: inline-block; min-width: 200px; }
+  .ruleadd { display: flex; gap: 8px; margin-top: 8px; }
+  .ruleadd select { max-width: 320px; }
+  details { margin-top: 10px; color: var(--muted); font-size: 13px; }
+  details code, .hint code { font-family: Consolas, monospace; }
+  details table { border-collapse: collapse; margin-top: 6px; }
+  details td { padding: 3px 10px 3px 0; vertical-align: top; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Functions — control panel</h1>
+  <a class="bm" id="bm" href="#" title="Drag me to your bookmarks bar">⚡ Functions</a>
+  <span class="hint">← drag this to your bookmarks bar (once). Click it on any website to open the functions panel.<br>
+    Keep the server window open while you use it.</span>
+</header>
+
+<main>
+  <section>
+    <h2>Saved functions <span class="badge" id="count">0</span><span class="sp"></span>
+      <button class="small" id="new">+ New function</button></h2>
+    <input type="search" id="filter" placeholder="Search saved functions...">
+    <div id="list"></div>
+  </section>
+
+  <section>
+    <h2 id="formTitle">New function</h2>
+    <form id="form" autocomplete="off">
+      <label class="f" for="name">Title</label>
+      <input type="text" id="name" placeholder="e.g. Export table to CSV" required>
+
+      <label class="f" for="description">Description <small>(optional, shown in the panel)</small></label>
+      <input type="text" id="description" placeholder="What it does">
+
+      <label class="f" for="urls">Runs on <small>(one per line — leave empty for all sites)</small></label>
+      <textarea id="urls" rows="3" placeholder="linkedin.com&#10;mail.google.com/mail/&#10;*.mycompany.com/reports/*"></textarea>
+      <div class="muted" style="font-size:12px;margin-top:4px">
+        <code>site.com</code> = that site and its subdomains, any page ·
+        <code>site.com/path/</code> = pages under that path · <code>*</code> = wildcard
+      </div>
+
+      <label class="f" for="code">Code <small>(JavaScript — runs on the page when you click it in the panel)</small></label>
+      <textarea id="code" class="code" spellcheck="false" placeholder="// Example:
+const rows = [...document.querySelectorAll('table tr')].map(tr => tr.innerText);
+await GM.saveFile('rows.txt', rows.join('\n'));
+alert('Saved ' + rows.length + ' rows');"></textarea>
+
+      <div class="actions">
+        <button type="submit" class="primary" id="save">Save function</button>
+        <button type="button" id="cancel">Cancel</button>
+        <span class="msg" id="formMsg"></span>
+      </div>
+    </form>
+    <details>
+      <summary>Helpers available inside your code (<code>GM.*</code>) — top-level <code>await</code> works</summary>
+      <table>
+        <tr><td><code>await GM.saveFile(name, text, append)</code></td><td>write a file into the server's <code>output</code> folder</td></tr>
+        <tr><td><code>await GM.getValue(key, def)</code> / <code>GM.setValue(key, v)</code></td><td>remember values (shared across all sites)</td></tr>
+        <tr><td><code>await GM.fetch(url, {method, headers, body})</code></td><td>fetch any site via the server (no login cookies) → <code>{status, text}</code></td></tr>
+        <tr><td><code>await GM.fetchDoc(url)</code></td><td>load another page of <i>this</i> site (with your login) as a document</td></tr>
+        <tr><td><code>await GM.openWindow(url)</code> / <code>GM.goto(win, url)</code></td><td>drive a second window on this site</td></tr>
+        <tr><td><code>await GM.waitFor(selector)</code>, <code>GM.sleep(ms)</code></td><td>wait for an element / pause</td></tr>
+        <tr><td><code>GM.addStyle(css)</code>, <code>GM.notify(msg)</code></td><td>add CSS / print in the server window</td></tr>
+      </table>
+    </details>
+  </section>
+
+  <section class="wide">
+    <h2>Custom order for specific sites <span class="sp"></span>
+      <button class="small" id="addRule">+ Add site rule</button>
+      <button class="small primary" id="saveRules">Save rules</button></h2>
+    <div class="muted">Normally the panel lists functions <b>most used first</b>. For the sites below, the functions
+      you pick are pinned to the top in your order (📌); the rest follow by usage. The first matching rule wins.</div>
+    <div id="rules"></div>
+    <div class="msg" id="rulesMsg" style="margin-top:8px"></div>
+  </section>
+</main>
+
+<script>
+const TOKEN = __TOKEN_JSON__;
+const $ = (id) => document.getElementById(id);
+let state = { functions: [], rules: [] };
+let editingId = null;
+
+async function admin(op, args = {}) {
+  const r = await fetch('/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': TOKEN },
+                                    body: JSON.stringify({ op, args }) });
+  if (!r.ok) throw new Error(await r.text());
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.replace(/^\w+Error: /, ''));
+  return j.result;
+}
+
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v; else if (k.startsWith('on')) n[k] = v; else n.setAttribute(k, v);
+  }
+  n.append(...kids.filter((k) => k != null && k !== false));
+  return n;
+}
+function flash(id, text, ok = true) {
+  const m = $(id); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err');
+  if (ok) setTimeout(() => { if (m.textContent === text) m.textContent = ''; }, 3000);
+}
+const fnName = (id) => state.functions.find((f) => f.id === id)?.name;
+
+async function load() {
+  state = await admin('list');
+  $('bm').href = state.bookmarklet;
+  renderList(); renderRules();
+}
+
+// ------------------------------------------------------------ function list
+function renderList() {
+  const term = $('filter').value.trim().toLowerCase();
+  const fns = [...state.functions].sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
+  $('count').textContent = fns.length;
+  const shown = fns.filter((f) => !term || (f.name + ' ' + f.description + ' ' + f.urls.join(' ')).toLowerCase().includes(term));
+  $('list').replaceChildren(...shown.map((f) => el('div', { class: 'fn' + (f.id === editingId ? ' editing' : '') },
+    el('div', { class: 'top' },
+      el('span', { class: 'name' }, f.name),
+      el('span', { class: 'badge', title: 'Times run' }, f.uses + ' uses'),
+      el('button', { class: 'small', onclick: () => edit(f.id) }, 'Edit'),
+      el('button', { class: 'small danger', onclick: () => remove(f) }, 'Delete')),
+    f.description && el('div', { class: 'meta' }, f.description),
+    el('div', { class: 'meta' }, 'Runs on: ' + (f.urls.length ? f.urls.join(', ') : 'all sites')))));
+  if (!fns.length) $('list').append(el('p', { class: 'muted' }, 'No functions yet — add one with the form.'));
+  else if (!shown.length) $('list').append(el('p', { class: 'muted' }, 'Nothing matches your search.'));
+}
+$('filter').addEventListener('input', renderList);
+
+// -------------------------------------------------------------------- form
+function edit(id) {
+  const f = state.functions.find((x) => x.id === id);
+  editingId = id;
+  $('formTitle').textContent = 'Edit: ' + f.name;
+  $('name').value = f.name; $('description').value = f.description;
+  $('urls').value = f.urls.join('\n'); $('code').value = f.body;
+  $('save').textContent = 'Save changes';
+  renderList(); $('name').focus();
+}
+function resetForm() {
+  editingId = null;
+  $('form').reset();
+  $('formTitle').textContent = 'New function';
+  $('save').textContent = 'Save function';
+  renderList();
+}
+$('new').onclick = () => { resetForm(); $('name').focus(); };
+$('cancel').onclick = resetForm;
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const urls = $('urls').value.split('\n').map((s) => s.trim()).filter(Boolean);
+    await admin('save', { id: editingId, name: $('name').value, description: $('description').value,
+                          urls, code: $('code').value });
+    const wasEdit = !!editingId;
+    await load(); resetForm();
+    flash('formMsg', wasEdit ? 'Saved. Changes apply on the next click.' : 'Saved. It is now in the bookmark panel.');
+  } catch (err) { flash('formMsg', err.message, false); }
+});
+
+async function remove(f) {
+  if (!confirm('Delete "' + f.name + '"? This removes its file and usage count.')) return;
+  try {
+    await admin('delete', { id: f.id });
+    if (editingId === f.id) resetForm();
+    await load();
+  } catch (err) { alert(err.message); }
+}
+
+// Tab inserts spaces, Ctrl+S saves.
+$('code').addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' && !e.shiftKey) {
+    e.preventDefault();
+    const t = e.target, s = t.selectionStart;
+    t.setRangeText('  ', s, t.selectionEnd, 'end');
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.activeElement.closest('#form')) {
+    e.preventDefault(); $('form').requestSubmit();
+  }
+});
+
+// ------------------------------------------------------------------- rules
+function renderRules() {
+  const box = $('rules');
+  box.replaceChildren(...state.rules.map((r, i) => {
+    const order = el('ol', { class: 'order' }, ...r.order.map((id, j) => el('li', {},
+      el('span', {}, fnName(id) || '(deleted)'), ' ',
+      el('button', { class: 'small', title: 'Move up', onclick: () => move(i, j, -1) }, '↑'), ' ',
+      el('button', { class: 'small', title: 'Move down', onclick: () => move(i, j, 1) }, '↓'), ' ',
+      el('button', { class: 'small danger', title: 'Remove', onclick: () => { r.order.splice(j, 1); renderRules(); } }, '✕'))));
+    const pick = el('select', {}, el('option', { value: '' }, 'Pin a function to the top...'),
+      ...state.functions.filter((f) => !r.order.includes(f.id)).map((f) => el('option', { value: f.id }, f.name)));
+    pick.onchange = () => { if (pick.value) { r.order.push(pick.value); renderRules(); } };
+    const url = el('input', { type: 'text', placeholder: 'Site, e.g. linkedin.com or mycompany.com/reports/' });
+    url.value = r.url;
+    url.oninput = () => { r.url = url.value; };
+    return el('div', { class: 'rule' },
+      el('div', { class: 'top' }, url,
+        el('button', { class: 'small danger', onclick: () => { state.rules.splice(i, 1); renderRules(); } }, 'Delete rule')),
+      r.order.length ? order : el('div', { class: 'muted', style: 'margin-top:6px' }, 'No pinned functions yet.'),
+      el('div', { class: 'ruleadd' }, pick));
+  }));
+  if (!state.rules.length) box.append(el('p', { class: 'muted' }, 'No custom rules — every site uses most-used order.'));
+}
+function move(i, j, d) {
+  const o = state.rules[i].order, k = j + d;
+  if (k < 0 || k >= o.length) return;
+  [o[j], o[k]] = [o[k], o[j]]; renderRules();
+}
+$('addRule').onclick = () => { state.rules.push({ url: '', order: [] }); renderRules();
+  $('rules').querySelector('.rule:last-child input').focus(); };
+$('saveRules').onclick = async () => {
+  try {
+    await admin('saveRules', { rules: state.rules });
+    await load(); flash('rulesMsg', 'Rules saved.');
+  } catch (err) { flash('rulesMsg', err.message, false); }
+};
+
+load().catch((err) => { document.body.prepend(el('p', { class: 'msg err', style: 'padding:12px 24px' },
+  'Could not load: ' + err.message)); });
+</script>
+</body>
+</html>
